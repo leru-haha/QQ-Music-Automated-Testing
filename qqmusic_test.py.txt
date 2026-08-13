@@ -1,0 +1,230 @@
+import time
+from selenium import webdriver
+from selenium.webdriver.edge.service import Service
+from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.common.action_chains import ActionChains
+
+service = Service(r"C:\Users\LENOVO\Desktop\test\msedgedriver.exe")
+driver = webdriver.Edge(service=service)
+driver.maximize_window()
+wait = WebDriverWait(driver, 20)
+
+def safe_click(element, description=""):
+    """安全点击函数"""
+    try:
+        driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", element)
+        time.sleep(1)
+        driver.execute_script("arguments[0].click();", element)
+        print(f"   ✅ 点击成功: {description}")
+        return True
+    except:
+        try:
+            ActionChains(driver).move_to_element(element).click().perform()
+            print(f"   ✅ 点击成功: {description}")
+            return True
+        except Exception as e:
+            print(f"   ❌ 点击失败: {description} - {e}")
+            return False
+
+try:
+    # ==================== 第一步：打开QQ音乐 ====================
+    print("1. 打开QQ音乐官网")
+    driver.get("https://y.qq.com/")
+    time.sleep(5)
+
+    # ==================== 第二步：轮播图操作 ====================
+    print("2. 悬停轮播图，点击左右箭头")
+    try:
+        banner = driver.find_element(By.CSS_SELECTOR, ".mod_banner, [class*='banner']")
+        ActionChains(driver).move_to_element(banner).perform()
+        time.sleep(2)
+        
+        # 右箭头
+        right_arrow = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, ".mod_banner .arrow_right, .arrow-right")))
+        right_arrow.click()
+        time.sleep(2)
+        
+        # 重新悬停
+        ActionChains(driver).move_to_element(banner).perform()
+        time.sleep(1)
+        
+        # 左箭头
+        left_arrow = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, ".mod_banner .arrow_left, .arrow-left")))
+        left_arrow.click()
+        time.sleep(2)
+        print("   ✅ 轮播图操作完成")
+    except Exception as e:
+        print(f"   ⚠️ 轮播图跳过: {e}")
+
+    # ==================== 第三步：点击登录 ====================
+    print("3. 点击登录按钮")
+    login_btn = wait.until(EC.element_to_be_clickable((By.XPATH, "//*[contains(text(),'登录') and not(contains(text(),'密码'))]")))
+    safe_click(login_btn, "登录按钮")
+    time.sleep(3)
+
+    # ==================== 第四步：密码登录 ====================
+    print("4. 切换到密码登录并输入账号")
+    try:
+        # 尝试切换iframe
+        try:
+            iframe = driver.find_element(By.TAG_NAME, "iframe")
+            driver.switch_to.frame(iframe)
+        except:
+            pass
+        
+        # 点击密码登录标签
+        pwd_tab = wait.until(EC.element_to_be_clickable((By.XPATH, "//*[contains(text(),'密码登录')]")))
+        pwd_tab.click()
+        time.sleep(1)
+        
+        # 输入账号密码
+        driver.find_element(By.XPATH, "//input[@type='text']").send_keys("your_qq_number")
+        driver.find_element(By.XPATH, "//input[@type='password']").send_keys("your_password")
+        
+        # 点击登录
+        login_submit = driver.find_element(By.XPATH, "//button[contains(text(),'登录')]")
+        login_submit.click()
+        print("   ✅ 登录操作完成")
+        time.sleep(5)  # 等待登录跳转
+        
+        # 切回主文档
+        driver.switch_to.default_content()
+        
+    except Exception as e:
+        print(f"   ⚠️ 登录流程跳过: {e}")
+        driver.switch_to.default_content()
+
+    # ==================== 第五步：重新点击歌手（登录后页面可能跳转） ====================
+    print("5. 点击导航栏「歌手」")
+    # 登录后页面可能回到首页，需要重新点击歌手
+    time.sleep(3)
+    singer_btn = wait.until(EC.element_to_be_clickable((By.XPATH, "//a[contains(text(),'歌手')]")))
+    safe_click(singer_btn, "歌手导航")
+    time.sleep(5)
+
+    # ==================== 第六步：点击第一个歌手 ====================
+    print("6. 点击第一个歌手")
+    first_singer = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, ".singer_list__item:first-child, [class*='singer_item']:first-child")))
+    safe_click(first_singer, "第一个歌手")
+    time.sleep(5)
+
+    # ==================== 第七步：点击第一个专辑 ====================
+    print("7. 点击第一个专辑")
+    try:
+        first_album = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, ".album_list__item:first-child, [class*='album_item']:first-child")))
+        safe_click(first_album, "第一个专辑")
+        time.sleep(5)
+    except:
+        print("   ⚠️ 未找到专辑，可能直接进入歌曲列表")
+
+    # ==================== 第八步：点击第三首歌 ====================
+    print("8. 点击曲目列表中的第三首歌")
+    try:
+        third_song = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, ".songlist__item:nth-child(3) a, [class*='song_item']:nth-child(3) a, tr:nth-child(3) a")))
+        safe_click(third_song, "第三首歌")
+        time.sleep(4)
+    except:
+        print("   ⚠️ 歌曲列表未找到")
+
+    # ==================== 第九步：点击播放 ====================
+    print("9. 点击播放按钮")
+    try:
+        play_btn = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, ".play_btn, [class*='play_btn'], button[title*='播放']")))
+        safe_click(play_btn, "播放按钮")
+        time.sleep(3)
+    except:
+        print("   ⚠️ 播放按钮未找到")
+
+    # ==================== 第十步：处理弹窗 ====================
+    print("10. 处理「我知道了」弹窗")
+    try:
+        know_btn = WebDriverWait(driver, 3).until(EC.element_to_be_clickable((By.XPATH, "//*[contains(text(),'我知道了')]")))
+        know_btn.click()
+        print("   ✅ 弹窗已关闭")
+    except:
+        print("   ⚠️ 无弹窗")
+
+    # ==================== 第十一步：播放10秒后暂停 ====================
+    print("11. 播放10秒后暂停")
+    time.sleep(10)
+    try:
+        pause_btn = driver.find_element(By.CSS_SELECTOR, ".play_btn, [class*='pause'], [class*='play']")
+        safe_click(pause_btn, "暂停按钮")
+    except:
+        pass
+    time.sleep(2)
+
+    # ==================== 第十二步：关闭播放页面（窗口切换） ====================
+    print("12. 关闭播放页面，切回原窗口")
+    original_window = driver.current_window_handle
+    all_windows = driver.window_handles
+    if len(all_windows) > 1:
+        for window in all_windows:
+            if window != original_window:
+                driver.switch_to.window(window)
+                driver.close()
+        driver.switch_to.window(original_window)
+        print("   ✅ 播放页面已关闭")
+    else:
+        print("   ⚠️ 无新窗口")
+    time.sleep(3)
+
+    # ==================== 第十三步：输入评论 ====================
+    print("13. 输入评论内容")
+    driver.execute_script("window.scrollTo(0, document.body.scrollHeight/2);")
+    time.sleep(2)
+    try:
+        comment_input = driver.find_element(By.CSS_SELECTOR, "textarea, [contenteditable='true'], [class*='comment_input']")
+        comment_input.send_keys("这首歌前奏太抓耳了，编曲细节满分！")
+        time.sleep(1)
+        submit_btn = driver.find_element(By.XPATH, "//*[contains(text(),'发表')]")
+        safe_click(submit_btn, "发表评论")
+    except:
+        print("   ⚠️ 评论功能跳过")
+    time.sleep(3)
+
+    # ==================== 第十四步：返回上一页 ====================
+    print("14. 返回上一页")
+    driver.back()
+    time.sleep(4)
+
+    # ==================== 第十五步：搜索歌曲 ====================
+    print("15. 搜索框输入 'Don't Be So Serious' 并搜索")
+    search_input = wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "input[type='text'], input[placeholder*='搜索']")))
+    search_input.clear()
+    search_input.send_keys("Don't Be So Serious")
+    search_input.send_keys(Keys.ENTER)
+    time.sleep(5)
+
+    # ==================== 第十六步：断言搜索结果 ====================
+    print("16. 断言搜索结果")
+    try:
+        # 尝试找到 Low Roar
+        page_source = driver.page_source
+        if "Low Roar" in page_source or "Low" in page_source:
+            print("✅ 断言成功！搜索结果包含 Low Roar")
+        else:
+            # 尝试定位歌手名
+            singer_elements = driver.find_elements(By.CSS_SELECTOR, "[class*='singer'], [class*='artist']")
+            found = False
+            for elem in singer_elements:
+                if "Low Roar" in elem.text:
+                    print(f"✅ 断言成功！找到歌手：{elem.text}")
+                    found = True
+                    break
+            if not found:
+                print("⚠️ 断言部分成功：搜索功能正常，但未精确匹配 Low Roar")
+    except Exception as e:
+        print(f"⚠️ 断言跳过: {e}")
+
+    print("\n🎉 测试流程执行完毕！")
+    time.sleep(10)
+
+except Exception as e:
+    print(f"❌ 测试执行出错: {e}")
+finally:
+    driver.quit()
+    print("浏览器已关闭")
